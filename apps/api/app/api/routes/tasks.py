@@ -103,6 +103,7 @@ def create_task(
 
 @router.get("", response_model=TaskList, summary="List this tenant's tasks")
 def list_tasks(
+    q: str = Query(default="", max_length=128),
     status_filter: str | None = Query(default=None, alias="status"),
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
@@ -110,13 +111,18 @@ def list_tasks(
     principal: Principal = Depends(require_role("viewer")),
 ) -> TaskList:
     conditions = [AgentTask.tenant_id == principal.tenant_id]
+    if q.strip():
+        conditions.append(
+            AgentTask.title.icontains(q.strip(), autoescape=True)
+            | AgentTask.id.icontains(q.strip(), autoescape=True)
+        )
     if status_filter:
         conditions.append(AgentTask.status == status_filter)
     total = session.scalar(select(func.count()).select_from(AgentTask).where(*conditions)) or 0
     rows = session.scalars(
         select(AgentTask)
         .where(*conditions)
-        .order_by(AgentTask.created_at.desc())
+        .order_by(AgentTask.created_at.desc(), AgentTask.id.desc())
         .limit(limit)
         .offset(offset)
     ).all()

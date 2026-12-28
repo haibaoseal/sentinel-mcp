@@ -46,6 +46,9 @@ dev = [
 [project.scripts]
 sentinel-api = "app.api.main:run"
 
+[tool.setuptools.package-data]
+"app.api" = ["ui/*.html", "ui/*.css", "ui/*.js"]
+
 [tool.setuptools.packages.find]
 where = ["apps/api"]
 

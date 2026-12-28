@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.api import service
@@ -12,7 +12,7 @@ from app.api.deps import get_runtime, get_session, get_settings
 from app.api.schemas import ApprovalDecision, ApprovalList, ApprovalOut, ApprovalResult
 from app.approvals.service import ApprovalService
 from app.core.config import Settings
-from app.db.models import ApprovalRequest
+from app.db.models import AgentTask, ApprovalRequest, ToolCall
 from app.observability import metrics
 from app.runtime import Runtime
 
@@ -22,6 +22,8 @@ router = APIRouter(prefix="/v1/approvals", tags=["approvals"])
 @router.get("", response_model=ApprovalList, summary="List approvals for this tenant")
 def list_approvals(
     status_filter: str | None = Query(default="pending", alias="status"),
+    q: str = Query(default="", max_length=128),
+    risk: str | None = Query(default=None, max_length=16),
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
     session: Session = Depends(get_session),
@@ -30,18 +32,50 @@ def list_approvals(
     conditions = [ApprovalRequest.tenant_id == principal.tenant_id]
     if status_filter and status_filter != "all":
         conditions.append(ApprovalRequest.status == status_filter)
-    total = (
-        session.scalar(select(func.count()).select_from(ApprovalRequest).where(*conditions)) or 0
-    )
-    rows = session.scalars(
-        select(ApprovalRequest)
+    if risk:
+        conditions.append(ApprovalRequest.risk_level == risk)
+    if q.strip():
+        conditions.append(
+            or_(
+                *[
+                    field.icontains(q.strip(), autoescape=True)
+                    for field in (
+                        ApprovalRequest.id,
+                        ApprovalRequest.task_id,
+                        AgentTask.title,
+                        ToolCall.tool_name,
+                    )
+                ]
+            )
+        )
+    # Keep orphaned holds visible, but never decorate them with a foreign task.
+    base = (
+        select(ApprovalRequest, AgentTask.title, ToolCall.tool_name)
+        .outerjoin(
+            AgentTask,
+            and_(
+                AgentTask.id == ApprovalRequest.task_id, AgentTask.tenant_id == principal.tenant_id
+            ),
+        )
+        .outerjoin(
+            ToolCall,
+            and_(ToolCall.id == ApprovalRequest.tool_call_id, ToolCall.task_id == AgentTask.id),
+        )
         .where(*conditions)
-        .order_by(ApprovalRequest.created_at.asc())
+    )
+    total = session.scalar(select(func.count()).select_from(base.subquery())) or 0
+    rows = session.execute(
+        base.order_by(ApprovalRequest.created_at.asc(), ApprovalRequest.id.asc())
         .limit(limit)
         .offset(offset)
     ).all()
     return ApprovalList(
-        items=[ApprovalOut.model_validate(service.approval_summary(row)) for row in rows],
+        items=[
+            ApprovalOut.model_validate(
+                dict(service.approval_summary(row), task_title=title, tool_name=tool)
+            )
+            for row, title, tool in rows
+        ],
         total=int(total),
     )
 

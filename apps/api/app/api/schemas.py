@@ -67,6 +67,8 @@ class TaskList(BaseModel):
 
 
 class ApprovalOut(BaseModel):
+    tool_name: str | None = None
+    task_title: str | None = None
     id: str
     tenant_id: str
     task_id: str | None = None

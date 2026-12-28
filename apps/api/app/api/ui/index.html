@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sentinel · 工具审批</title>
+    <link rel="stylesheet" href="/console/style.css" />
+    <script src="/console/app.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <a href="#approvals" class="logo"
+        ><svg viewBox="0 0 30 30" fill="none" aria-hidden="true">
+          <path
+            d="M4 4h21v8c0 8-4 12-10.5 15C8 24 4 20 4 12Z"
+            stroke="currentColor"
+            stroke-width="2.1"
+          />
+          <path d="M9 14h11M9 10h11M9 18h7" stroke="currentColor" stroke-width="2" /></svg
+        >sentinel<span>/ mcp</span></a
+      >
+      <nav>
+        <a href="#approvals">审批队列</a><a href="#tasks">任务记录</a><a href="#tools">工具目录</a>
+      </nav>
+      <div class="grow"></div>
+      <span id="identity"></span><button id="account">连接</button>
+    </header>
+    <main>
+      <div id="alert" role="alert" hidden></div>
+      <section id="access">
+        <div class="pane-title">
+          <h1>连接治理服务</h1>
+          <span id="ready">检查服务状态…</span>
+        </div>
+        <div class="login">
+          <form id="login">
+            <label for="key">访问令牌</label
+            ><input
+              type="password"
+              id="key"
+              required
+              autocomplete="off"
+              placeholder="使用当前租户的 API 令牌"
+            />
+            <p>令牌仅保留在当前页面内存中，刷新或断开连接后清除。</p>
+            <button class="primary">读取审批队列</button>
+          </form>
+          <aside>
+            <h2>值班操作</h2>
+            <dl>
+              <dt>只读</dt>
+              <dd>查看工具调用和核验任务审计链</dd>
+              <dt>操作员</dt>
+              <dd>提交任务，按任务编号追踪执行</dd>
+              <dt>审批员</dt>
+              <dd>核对参数，批准或拒绝待审操作</dd>
+            </dl>
+            <a href="/docs" target="_blank" rel="noopener">查看 API 文档 ↗</a>
+          </aside>
+        </div>
+      </section>
+      <section id="workspace" hidden>
+        <div class="pane-title">
+          <h1 id="title">审批队列</h1>
+          <span id="count"></span>
+          <div class="grow"></div>
+          <button id="reload">刷新</button><button id="create" class="primary">提交任务</button>
+        </div>
+        <div class="filters">
+          <select id="state" aria-label="筛选状态"></select>
+          <select id="risk" aria-label="风险等级">
+            <option value="">所有风险</option>
+            <option value="critical">严重</option>
+            <option value="high">高风险</option>
+            <option value="medium">中风险</option>
+            <option value="low">低风险</option>
+          </select>
+          <form id="filter">
+            <input
+              id="search"
+              type="search"
+              maxlength="128"
+              placeholder="按工具名、标题或编号搜索"
+              aria-label="搜索当前列表"
+            /><button>搜索</button>
+          </form>
+          <button id="clear" class="quiet">清除筛选</button>
+        </div>
+        <div class="split">
+          <div class="queue">
+            <div id="list" aria-live="polite"></div>
+            <div class="pages">
+              <button id="prev">上一页</button><span id="range"></span><button id="next">下一页</button>
+            </div>
+          </div>
+          <article id="detail"></article>
+        </div>
+      </section>
+    </main>
+    <dialog id="new">
+      <form id="newForm">
+        <div class="pane-title">
+          <h2>提交任务</h2>
+          <button type="button" class="close">取消</button>
+        </div>
+        <label>任务描述<textarea id="request" rows="5" required maxlength="8000"></textarea></label>
+        <label>重试标识<input id="idem" readonly /></label>
+        <p>提交将调用当前服务。若响应中断，请保留原文并用同一标识重试。</p>
+        <p role="alert" class="error"></p>
+        <button class="primary">提交给执行器</button>
+      </form>
+    </dialog>
+    <dialog id="decision">
+      <form id="decisionForm">
+        <div class="pane-title">
+          <h2 id="decisionTitle"></h2>
+          <button type="button" class="close">取消</button>
+        </div>
+        <p id="decisionAbout"></p>
+        <pre id="arguments"></pre>
+        <label>审核意见<textarea id="comment" rows="2" required maxlength="2000"></textarea></label>
+        <label id="resumeLabel"><input type="checkbox" id="resume" /> 成功后从检查点继续任务</label>
+        <p role="alert" class="error"></p>
+        <button class="primary" id="confirm"></button>
+      </form>
+    </dialog>
+  </body>
+</html>

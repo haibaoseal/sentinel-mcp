@@ -19,6 +19,14 @@ Most agent projects demonstrate that a model *can* act. Very few demonstrate tha
 
 ## Service mode
 
+Open [the operator console](http://127.0.0.1:8000/console) after starting the API. It runs on the API origin with no CDN or UI build step. Use loopback or HTTPS. The public shell serves no tenant data. Paste a tenant token into the connection form, never the URL. Disconnect or reload to clear the in-memory token.
+
+- Search open holds by task title, tool or ID. The service filters by tenant before counting or paginating. Viewers can inspect the original arguments and check a task's audit chain.
+- Operators can create tasks. A retry preserves the submission key and text while this tab stays open. Review [the retry contract](docs/RETRY_CONTRACT.md) before retrying an uncertain outcome.
+- Approvers must confirm and comment before the console sends a decision. Approval can execute real actions on a configured deployment. Retrying decisions is never automatic. Check the chain and the NDJSON manifest before relying on an export.
+
+![Approval queue using synthetic refund requests and the replay provider](docs/console.png)
+
 The governance core is also a deployable HTTP service. It adds the parts an
 operator needs before a business system can call it:
 

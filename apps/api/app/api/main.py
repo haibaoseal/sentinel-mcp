@@ -23,6 +23,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import auth
+from app.api.console import router as console_routes
 from app.api.errors import install_exception_handlers
 from app.api.limits import TaskGate, TenantRateLimiter
 from app.api.middleware import RequestContextMiddleware, SecurityHeadersMiddleware
@@ -133,6 +134,7 @@ def create_app(
     )
 
     install_exception_handlers(app)
+    app.include_router(console_routes)
     app.include_router(ops_routes.router)
     app.include_router(tasks_routes.router)
     app.include_router(approvals_routes.router)
