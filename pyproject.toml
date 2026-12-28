@@ -48,6 +48,8 @@ sentinel-api = "app.api.main:run"
 
 [tool.setuptools.package-data]
 "app.api" = ["ui/*.html", "ui/*.css", "ui/*.js"]
+"app.policy" = ["default_policy.yaml"]
+"app.security" = ["guardrail_patterns.yaml"]
 
 [tool.setuptools.packages.find]
 where = ["apps/api"]

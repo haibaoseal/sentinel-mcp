@@ -6,6 +6,7 @@ import secrets
 import subprocess
 import tempfile
 import time
+from importlib.resources import files
 from pathlib import Path
 from urllib.error import URLError
 from urllib.request import ProxyHandler, Request, build_opener
@@ -16,6 +17,12 @@ def main():
         raise RuntimeError("Use the non-root CI Docker image")
     if Path("sandbox/commerce.db").exists():
         raise RuntimeError("A local database was copied into the image")
+    for package, filename in (
+        ("app.policy", "default_policy.yaml"),
+        ("app.security", "guardrail_patterns.yaml"),
+    ):
+        if not files(package).joinpath(filename).is_file():
+            raise RuntimeError(f"Missing packaged resource: {package}/{filename}")
     opener = build_opener(ProxyHandler({}))
     users = [
         dict(key=secrets.token_urlsafe(24), subject=role, role=role, tenant="ci")
