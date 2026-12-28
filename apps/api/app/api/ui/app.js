@@ -358,6 +358,8 @@ async function select(item, row, scroll) {
   });
   const download = act("导出 NDJSON", async () => {
     download.disabled = true;
+    anchor.hidden = true;
+    status.textContent = "正在读取快照…";
     try {
       const res = await query("audit/export" + suffix, null, {}, true);
       const blob = await res.blob();
@@ -367,15 +369,33 @@ async function select(item, row, scroll) {
       a.download = "audit-" + id + ".ndjson";
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 15000);
-      status.textContent = "请核对首行清单中的 chain_verified";
+      const head = res.headers.get("X-Chain-Head") || "";
+      const count = Number(res.headers.get("X-Chain-Checked"));
+      if (res.headers.get("X-Chain-Verified") === "true" &&
+          Number.isSafeInteger(count) && count > 0 && /^[0-9a-f]{64}$/.test(head)) {
+        status.className = "valid";
+        status.textContent = "服务端已核验 " + count + " 条，文件待离线复核";
+        fingerprint.value = head;
+        anchor.hidden = false;
+      } else {
+        status.className = "critical";
+        status.textContent = "快照缺少有效核验信息，文件仅供排查";
+      }
     } catch (err) {
       status.textContent = err.message;
     } finally {
       download.disabled = false;
     }
   });
+  const anchor = el("label", "导出时的链头 · 请另存至工单，离线复核时用 --head 比对");
+  anchor.hidden = true;
+  const fingerprint = el("input");
+  fingerprint.readOnly = true;
+  fingerprint.setAttribute("aria-label", "本次导出的审计链头");
+  fingerprint.addEventListener("focus", () => fingerprint.select());
+  anchor.append(fingerprint);
   bar.append(check, download, status);
-  panel.append(bar, history);
+  panel.append(bar, anchor, history);
   history.append(el("summary", "查看审计事件"));
   history.ontoggle = async () => {
     if (!history.open || history.children.length > 1) return;

@@ -9,6 +9,7 @@ if every step succeeds -- this is a check, not a printout.
 
 from __future__ import annotations
 
+import io
 import json
 import sys
 import tempfile
@@ -18,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "apps" / "api"))
 
 from app.api.main import create_app  # noqa: E402
+from app.audit.offline import verify_export  # noqa: E402
 from app.core.config import Settings  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
@@ -41,6 +43,8 @@ def main() -> int:
     settings = Settings(
         _env_file=None,
         app_env="development",
+        auto_create_schema=True,  # Only the disposable DB created immediately above.
+        audit_hmac_key="",
         database_url=f"sqlite:///{database.as_posix()}",
         api_keys_json=json.dumps(KEYS),
         tool_sandbox_root=str(ROOT / "sandbox"),
@@ -105,6 +109,13 @@ def main() -> int:
         export = client.get(f"/v1/audit/export?task_id={task['id']}", headers=ADMIN)
         if export.status_code != 200 or export.headers.get("X-Chain-Verified") != "true":
             return fail("audit export")
+        file_check = verify_export(
+            io.BytesIO(export.content),
+            expected_task=task["id"],
+            expected_head=export.headers["X-Chain-Head"],
+        )
+        if not file_check["anchored"] or file_check["checked"] != verify["checked"]:
+            return fail("offline export validation")
         lines = [line for line in export.text.splitlines() if line.strip()]
         if len(lines) != verify["checked"] + 1:
             return fail("export row count does not match the chain")

@@ -1,5 +1,7 @@
 # sentinel-mcp
 
+**[Verify a downloaded audit file](docs/OFFLINE_VERIFY.md)** · Save the export head with the case record. Run `sentinel-check-export events.ndjson --task TASK_ID --head DIGEST` on a separate machine. The verifier needs no database connection or API process. A bare consistency check has no independent anchor.
+
 **[Retry a task safely](docs/RETRY_CONTRACT.md)** · Run `python scripts/submission_race.py` to race two API processes against the same database. Eight simultaneous requests with one Idempotency-Key created one task and one approval. A fresh app replayed the committed result without another tool execution. Back up the database and run Alembic migrations before upgrading.
 
 [![CI](https://github.com/haibaoseal/sentinel-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/haibaoseal/sentinel-mcp/actions/workflows/ci.yml)

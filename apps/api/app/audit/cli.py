@@ -55,10 +55,10 @@ def _verify(session: Session, task_id: str, hmac_key: bytes | None) -> dict:
     verdict = verify_chain(events, hmac_key=hmac_key)
     return {
         "task_id": task_id,
-        "ok": verdict.ok,
+        "ok": bool(events) and verdict.ok,
         "checked": verdict.checked,
         "first_bad_seq": verdict.first_bad_seq,
-        "reason": verdict.reason,
+        "reason": verdict.reason if events else "no events",
         "event_count": len(events),
         "head": events[-1].event_hash if events else None,
     }
@@ -128,6 +128,9 @@ def cmd_export(args) -> int:
     settings, factory = _factory()
     with factory() as session:
         payload = _export_task(session, args.task, settings.hmac_key_bytes)
+    if not payload["events"]:
+        print("refusing to export: no events", file=sys.stderr)
+        return EXIT_FAILED
     if not payload["verified"]:
         print("refusing to export: chain does not verify", file=sys.stderr)
         return EXIT_FAILED

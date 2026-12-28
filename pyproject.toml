@@ -45,6 +45,7 @@ dev = [
 
 [project.scripts]
 sentinel-api = "app.api.main:run"
+sentinel-check-export = "app.audit.offline:main"
 
 [tool.setuptools.package-data]
 "app.api" = ["ui/*.html", "ui/*.css", "ui/*.js"]

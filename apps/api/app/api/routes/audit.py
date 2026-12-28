@@ -104,6 +104,8 @@ def export(
         "X-Chain-Checked": str(verdict.checked),
     }
     head = events[-1].event_hash if events else None
+    if head:
+        headers["X-Chain-Head"] = head
     # Materialise the exact verified snapshot before leaving the request session
     # so the manifest (`checked`, `head`, `chain_verified`) and the streamed rows
     # can never disagree if new events are appended concurrently.
