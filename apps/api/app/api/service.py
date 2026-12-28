@@ -9,6 +9,7 @@ these functions.
 from __future__ import annotations
 
 import time
+from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy import func, select
@@ -35,7 +36,16 @@ def run_task(
     user_request: str,
     title: str | None = None,
 ) -> AgentTask:
-    task = AgentTask(
+    task = new_task(runtime, principal, user_request, title)
+    session.add(task)
+    session.flush()
+    return execute_task(session, runtime, task)
+
+
+def new_task(
+    runtime: Runtime, principal: Principal, user_request: str, title: str | None
+) -> AgentTask:
+    return AgentTask(
         tenant_id=principal.tenant_id,
         user_id=principal.subject,
         title=title or user_request[:120],
@@ -45,14 +55,14 @@ def run_task(
         provider=runtime.provider.identity.provider,
         model=runtime.provider.identity.model,
     )
-    session.add(task)
-    session.flush()
 
+
+def execute_task(session: Session, runtime: Runtime, task: AgentTask) -> AgentTask:
     token = task_id_var.set(task.id)
     started = time.perf_counter()
     try:
         traced = runtime.loop.run_traced(
-            task_id=task.id, user_request=user_request, session=session
+            task_id=task.id, user_request=task.user_request, session=session
         )
         task.status = traced.result.status
         task.answer = traced.result.answer
@@ -144,6 +154,11 @@ def get_approval(session: Session, approval_id: str, tenant_id: str) -> Approval
     return approval
 
 
+def _utc(value: datetime | None) -> datetime | None:
+    # SQLite drops timezone metadata when reloading the UTC timestamps we store.
+    return value.replace(tzinfo=UTC) if value and value.tzinfo is None else value
+
+
 def _build_task_summary(
     task: AgentTask,
     *,
@@ -162,8 +177,8 @@ def _build_task_summary(
         "error": task.error,
         "provider": task.provider,
         "model": task.model,
-        "created_at": task.created_at,
-        "completed_at": task.completed_at,
+        "created_at": _utc(task.created_at),
+        "completed_at": _utc(task.completed_at),
         "tool_call_count": int(tool_call_count),
         "pending_approval_count": int(pending_approval_count),
         "audit_event_count": int(audit_event_count),
@@ -242,7 +257,7 @@ def task_detail(session: Session, task: AgentTask) -> dict[str, Any]:
             "risk_reasons": call.risk_reasons_json,
             "source": call.source,
             "error_code": call.error_code,
-            "created_at": call.created_at,
+            "created_at": _utc(call.created_at),
             "executed_at": call.executed_at,
         }
         for call in calls

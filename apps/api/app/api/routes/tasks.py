@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -11,6 +11,7 @@ from app.api.auth import Principal, require_role
 from app.api.deps import get_limiter, get_runtime, get_session, get_task_gate
 from app.api.limits import TaskGate, TenantRateLimiter
 from app.api.schemas import TaskCreate, TaskDetail, TaskList, TaskSummary
+from app.api.submissions import reserve
 from app.db.models import AgentTask
 from app.observability import metrics
 from app.runtime import Runtime
@@ -23,6 +24,10 @@ router = APIRouter(prefix="/v1/tasks", tags=["tasks"])
     response_model=TaskDetail,
     status_code=status.HTTP_201_CREATED,
     summary="Create a task and run it through the governed agent loop",
+    responses={
+        200: {"model": TaskDetail, "description": "Existing task, no new execution"},
+        409: {"description": "Payload conflict or execution still in progress"},
+    },
 )
 def create_task(
     payload: TaskCreate,
@@ -32,6 +37,7 @@ def create_task(
     principal: Principal = Depends(require_role("operator")),
     limiter: TenantRateLimiter = Depends(get_limiter),
     gate: TaskGate = Depends(get_task_gate),
+    idempotency_key: list[str] | None = Header(default=None, alias="Idempotency-Key"),
 ) -> TaskDetail:
     limit = limiter.check(principal.tenant_id)
     response.headers["X-RateLimit-Limit"] = str(limiter.per_minute)
@@ -60,13 +66,23 @@ def create_task(
 
     metrics.TASKS_INFLIGHT.inc()
     try:
-        task = service.run_task(
-            session=session,
-            runtime=runtime,
-            principal=principal,
-            user_request=payload.request,
-            title=payload.title,
-        )
+        if idempotency_key is None:
+            task = service.run_task(
+                session=session,
+                runtime=runtime,
+                principal=principal,
+                user_request=payload.request,
+                title=payload.title,
+            )
+        else:
+            new_task = service.new_task(runtime, principal, payload.request, payload.title)
+            task, owner = reserve(session, new_task, idempotency_key, payload.title)
+            response.headers["Location"] = f"/v1/tasks/{task.id}"
+            response.headers["Idempotency-Replayed"] = "false" if owner else "true"
+            if not owner:
+                response.status_code = 200
+                return TaskDetail.model_validate(service.task_detail(session, task))
+            service.execute_task(session, runtime, task)
         payload_out = service.task_detail(session, task)
         session.commit()
         return TaskDetail.model_validate(payload_out)

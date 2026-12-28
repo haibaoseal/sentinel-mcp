@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 # Cancel superseded runs rather than queueing them.
 concurrency:
@@ -90,6 +91,7 @@ jobs:
       # reached from CI without a secret, and "we did not run this" is not "this
       # works". Configure the LLM_API_KEY secret to enable it.
       - name: Live smoke against a real model (optional)
+        if: github.event_name == 'workflow_dispatch'
         continue-on-error: true
         env:
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
@@ -254,3 +256,5 @@ jobs:
         run: python -m alembic upgrade head
       - name: HTTP lifecycle against Postgres
         run: python scripts/postgres_smoke.py
+      - name: Race keyed submissions across processes on the disposable Postgres service
+        run: python scripts/submission_race.py --ci-postgres

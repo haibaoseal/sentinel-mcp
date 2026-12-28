@@ -5,6 +5,7 @@ Run: python scripts/verify_p0_fixes.py
 
 from __future__ import annotations
 
+import secrets
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
@@ -66,13 +67,13 @@ print("=" * 74)
 print("P0-2  Redaction: shapes the archived implementation leaked")
 print("=" * 74)
 cases = [
-    ("openai lowercase", "sk-abc123XYZdef456ghi789"),
-    ("openai UPPERCASE", "SK-abc123XYZdef456ghi789"),
-    ("github token", "ghp_abcdefghijklmnopqrstuvwx"),
+    ("openai lowercase", "sk-" + secrets.token_hex(11)),
+    ("openai UPPERCASE", "sk-" + secrets.token_hex(11).upper()),
+    ("github token", "ghp_" + secrets.token_hex(12)),
     # Assembled from parts: a literal in this shape is blocked by GitHub push
     # protection, and the redactor sees the whole token either way.
     ("slack token", "xoxb-" + "123456789012" + "-" + "abcdefghijklmnop"),
-    ("google key", "AIzaSyA1B2C3D4E5F6G7H8I9J0KLMNOPQRSTUV"),
+    ("google key", "AIza" + secrets.token_hex(17)),
     ("aws key", "AKIAIOSFODNN7EXAMPLE"),
     ("azure 32-hex", "a1b2c3d4e5f60718293a4b5c6d7e8f90"),
     ("Bearer base64 tail", "Bearer abc+/def=="),

@@ -8,6 +8,7 @@ They are reproduced here so the difference is visible rather than asserted.
 
 from __future__ import annotations
 
+import secrets
 import sys
 from pathlib import Path
 
@@ -128,7 +129,7 @@ def main() -> int:
     section("OUTPUT -- sensitive echo (advisory, never blocking)")
     print("Advisory by construction: redaction at the persistence boundary and the")
     print("policy engine are the controls, so this only warns.\n")
-    for answer in ["Your key is api_key=abcdef123456", "身份证 110101199003071234"]:
+    for answer in [f"Your key is api_key={secrets.token_hex(8)}", "身份证 110101199003071234"]:
         result = check_output(answer, [], policy_relevant=False)
         print(f"  [{result.verdict:8}] {answer}")
 

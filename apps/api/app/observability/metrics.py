@@ -49,6 +49,11 @@ TASK_DURATION = Histogram(
     buckets=(0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30, 60),
 )
 TASKS_INFLIGHT = Gauge("sentinel_tasks_inflight", "Agent tasks currently executing.")
+KEYED_SUBMISSIONS = Counter(
+    "sentinel_keyed_submissions_total",
+    "Keyed task submissions by admission result, without client identifiers.",
+    ["result"],
+)
 APPROVAL_DECISIONS = Counter(
     "sentinel_approval_decisions_total",
     "Human approval decisions.",

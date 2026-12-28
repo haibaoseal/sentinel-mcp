@@ -1,5 +1,7 @@
 # sentinel-mcp
 
+**[Retry a task safely](docs/RETRY_CONTRACT.md)** · Run `python scripts/submission_race.py` to race two API processes against the same database. Eight simultaneous requests with one Idempotency-Key created one task and one approval. A fresh app replayed the committed result without another tool execution. Back up the database and run Alembic migrations before upgrading.
+
 [![CI](https://github.com/haibaoseal/sentinel-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/haibaoseal/sentinel-mcp/actions/workflows/ci.yml)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
 
@@ -44,21 +46,22 @@ python -m uvicorn app.api.asgi:app --host 127.0.0.1 --port 8000
 ```
 
 The development `.env.example` issues `dev-admin-key` for tenant `dev`. Use it
-only locally; production refuses to start without `SENTINEL_API_KEYS_JSON`.
+only locally. Set SENTINEL_OPERATOR and SENTINEL_APPROVER to your configured operator and reviewer credentials in the shell. Use separate identities for separation of duties.
 
 ```bash
 # Create a task; a financial action is held for a reviewer.
 curl -sS -X POST http://127.0.0.1:8000/v1/tasks \
-  -H 'Authorization: Bearer dev-admin-key' \
+  -H "Authorization: Bearer $SENTINEL_OPERATOR" \
   -H 'Content-Type: application/json' \
   -d '{"request":"订单 ORD-1001 申请退款"}'
 
 # What is waiting, and who may decide it.
 curl -sS http://127.0.0.1:8000/v1/approvals \
-  -H 'Authorization: Bearer dev-admin-key'
+  -H "Authorization: Bearer $SENTINEL_APPROVER"
 
-curl -sS -X POST http://127.0.0.1:8000/v1/approvals/<id>/approve \
-  -H 'Authorization: Bearer dev-approver-key' \
+# Set APPROVAL_ID from the queue response before sending a decision.
+curl -sS -X POST "http://127.0.0.1:8000/v1/approvals/$APPROVAL_ID/approve" \
+  -H "Authorization: Bearer $SENTINEL_APPROVER" \
   -H 'Content-Type: application/json' \
   -d '{"comment":"checked with the customer"}'
 ```
@@ -158,7 +161,7 @@ python -m venv .venv
 # POSIX:   source .venv/bin/activate
 python -m pip install -e ".[dev,api]"
 
-python -m pytest apps/api/app/tests   # 483 passed, 3 skipped where symlinks are disallowed
+python -m pytest apps/api/app/tests   # 495 passed, one Windows junction test skipped locally
 python -m ruff check apps/api/app mcp_servers scripts migrations
 python -m ruff format --check apps/api/app mcp_servers scripts migrations
 python scripts/api_smoke.py            # end-to-end HTTP lifecycle

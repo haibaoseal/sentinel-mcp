@@ -7,6 +7,8 @@ something is *blocked*, the corresponding archived behaviour allowed it.
 
 from __future__ import annotations
 
+import secrets
+
 import pytest
 from app.security.guardrails import (
     GuardrailError,
@@ -265,7 +267,7 @@ def test_grounding_records_what_it_checked_not_only_failures():
 
 
 def test_credential_echo_is_found_but_only_advisory():
-    result = check_sensitive_echo("Your key is api_key=abcdef123456")
+    result = check_sensitive_echo(f"Your key is api_key={secrets.token_hex(8)}")
     assert result.findings
     # Advisory by construction: the verdict must not be a hard block, because
     # redaction and policy are the real controls.

@@ -5,18 +5,11 @@ import pytest
 from app.api.main import create_app
 from app.core.config import Settings
 from app.db.models import AgentTask, Base
+from app.tests.identities import API_KEYS
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
-
-API_KEYS = [
-    {"key": "admin-key-123456", "tenant": "tenant-a", "role": "admin", "subject": "alice"},
-    {"key": "operator-key-1234", "tenant": "tenant-a", "role": "operator", "subject": "omar"},
-    {"key": "approver-key-1234", "tenant": "tenant-a", "role": "approver", "subject": "rita"},
-    {"key": "viewer-key-12345", "tenant": "tenant-a", "role": "viewer", "subject": "bob"},
-    {"key": "other-key-123456", "tenant": "tenant-b", "role": "admin", "subject": "carol"},
-]
 
 
 @pytest.fixture

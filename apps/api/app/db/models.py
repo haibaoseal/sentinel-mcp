@@ -43,6 +43,9 @@ class AgentTask(Base):
     # request can never choose its own tenant.
     tenant_id: Mapped[str] = mapped_column(String(64), default="default", index=True)
     user_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    # NULL for legacy/non-keyed tasks. Only store the scoped digest, never the client key.
+    submission_scope: Mapped[str | None] = mapped_column(String(64), unique=True, index=True)
+    submission_payload: Mapped[str | None] = mapped_column(String(64))
     title: Mapped[str] = mapped_column(String(255), default="Untitled task")
     user_request: Mapped[str] = mapped_column(Text, default="")
     agent_type: Mapped[str] = mapped_column(String(64), default="llm")

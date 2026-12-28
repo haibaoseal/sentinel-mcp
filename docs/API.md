@@ -1,5 +1,7 @@
 # HTTP API
 
+For retried `POST /v1/tasks`, read the [Idempotency-Key contract, failure semantics and migration checklist](RETRY_CONTRACT.md). Clients that omit the header still create independent runs.
+
 Base URL: `http://127.0.0.1:8080` under Docker, `http://127.0.0.1:8000` locally.
 OpenAPI and the interactive schema are at `/docs`; the raw document is
 `/openapi.json`.

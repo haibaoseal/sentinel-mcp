@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import os
+import secrets
 import sys
 from pathlib import Path
 
@@ -22,13 +23,11 @@ from app.core.config import Settings  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
 KEYS = [
-    {"key": "pg-admin-key-123", "tenant": "pg-smoke", "role": "admin", "subject": "alice"},
-    {"key": "pg-approver-key-1", "tenant": "pg-smoke", "role": "approver", "subject": "rita"},
-    {"key": "pg-other-key-123", "tenant": "pg-other", "role": "admin", "subject": "carol"},
+    {"key": secrets.token_urlsafe(24), "tenant": "pg-smoke", "role": "admin", "subject": "alice"},
+    {"key": secrets.token_urlsafe(24), "tenant": "pg-smoke", "role": "approver", "subject": "rita"},
+    {"key": secrets.token_urlsafe(24), "tenant": "pg-other", "role": "admin", "subject": "carol"},
 ]
-ADMIN = {"Authorization": "Bearer pg-admin-key-123"}
-APPROVER = {"Authorization": "Bearer pg-approver-key-1"}
-OTHER = {"Authorization": "Bearer pg-other-key-123"}
+ADMIN, APPROVER, OTHER = ({"Authorization": "Bearer " + item["key"]} for item in KEYS)
 
 
 def main() -> int:

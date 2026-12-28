@@ -60,16 +60,31 @@ def missing_service_columns(engine: Engine) -> list[str]:
     """
     inspector = inspect(engine)
     expectations = {
-        "agent_tasks": {"tenant_id", "answer", "termination", "trace_json"},
+        "agent_tasks": {
+            "tenant_id",
+            "answer",
+            "termination",
+            "trace_json",
+            "resume_state_json",
+            "submission_scope",
+            "submission_payload",
+        },
         "approval_requests": {"tenant_id"},
     }
     missing: list[str] = []
     tables = set(inspector.get_table_names())
     for table, columns in expectations.items():
         if table not in tables:
+            missing.append(table)
             continue
         present = {column["name"] for column in inspector.get_columns(table)}
         missing.extend(f"{table}.{column}" for column in sorted(columns - present))
+        if table == "agent_tasks" and "submission_scope" in present:
+            if not any(
+                index["unique"] and index["column_names"] == ["submission_scope"]
+                for index in inspector.get_indexes(table)
+            ):
+                missing.append("agent_tasks.submission_scope (unique index)")
     return missing
 
 

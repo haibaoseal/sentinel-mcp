@@ -62,14 +62,14 @@ def create_app(
             # Development convenience only; production and Docker run Alembic
             # before the process starts.
             create_schema(engine)
-            missing = missing_service_columns(engine)
-            if missing:
-                raise ConfigurationError(
-                    "the database schema is older than this service: missing "
-                    + ", ".join(missing)
-                    + ". Recreate the development database or apply the 0.2 "
-                    "migration before starting; `create_all` does not alter tables."
-                )
+        missing = missing_service_columns(engine)
+        if missing:
+            engine.dispose()
+            raise ConfigurationError(
+                "the database schema is older than this service: missing "
+                + ", ".join(missing)
+                + ". Back up the database and apply the Alembic migrations before starting."
+            )
         session_factory = build_session_factory(engine)
 
     if runtime is None:
@@ -121,8 +121,15 @@ def create_app(
         allow_origins=resolved.cors_origins,
         allow_credentials=False,
         allow_methods=["GET", "POST", "OPTIONS"],
-        allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
-        expose_headers=["X-Request-ID", "X-RateLimit-Limit", "X-RateLimit-Remaining"],
+        allow_headers=["Authorization", "Content-Type", "X-Request-ID", "Idempotency-Key"],
+        expose_headers=[
+            "X-Request-ID",
+            "X-RateLimit-Limit",
+            "X-RateLimit-Remaining",
+            "Idempotency-Replayed",
+            "Location",
+            "Retry-After",
+        ],
     )
 
     install_exception_handlers(app)

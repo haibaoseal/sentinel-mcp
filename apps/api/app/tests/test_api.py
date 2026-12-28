@@ -12,12 +12,13 @@ import json
 
 from app.api.limits import TaskGate
 from app.db.models import AgentTask
+from app.tests.identities import bearer
 
-ADMIN = {"Authorization": "Bearer admin-key-123456"}
-OPERATOR = {"Authorization": "Bearer operator-key-1234"}
-APPROVER = {"Authorization": "Bearer approver-key-1234"}
-VIEWER = {"Authorization": "Bearer viewer-key-12345"}
-OTHER = {"Authorization": "Bearer other-key-123456"}
+ADMIN = bearer("alice")
+OPERATOR = bearer("omar")
+APPROVER = bearer("rita")
+VIEWER = bearer("bob")
+OTHER = bearer("carol")
 
 
 def _create_refund(client) -> dict:

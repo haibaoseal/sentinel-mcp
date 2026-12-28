@@ -9,6 +9,8 @@ Last reviewed: 2026-10-20 · release `0.2.0`
 
 ## Scorecard
 
+[Task submission retries](RETRY_CONTRACT.md) use a unique database reservation per tenant, subject and key. The cross-process race, restart and stale-running tests cover admission. Callers still need a recovery plan for external effects.
+
 | Dimension | State | Evidence | Remaining gap |
 |---|---|---|---|
 | Reproducible run | **Partial** | `docker compose config` validates; Dockerfile is non-root with a healthcheck; `make test`; `make eval`; `python scripts/api_smoke.py` | Image build was not executed in the author's environment (Docker daemon unavailable); not published to a registry |
@@ -29,7 +31,7 @@ Last reviewed: 2026-10-20 · release `0.2.0`
 | Concurrency | **Partial** | Per-task and per-approval transaction-scoped locks + Postgres `FOR UPDATE` row locks; 10-thread audit test and 6-thread double-approval race test pass | SQLite remains single-writer; very high write concurrency needs Postgres |
 | Security controls | **Done** | Policy fail-closed, sandbox, read-only SQL, streaming HTTP cap + allow-list, redaction, input + indirect tool-output guardrails, optional SoD, secret-free logs | No external penetration test; no RBAC admin UI |
 | Compliance export | **Partial** | Snapshot-consistent NDJSON audit export with chain verdict and head; retention manifest | No CEF/SIEM connector; no field-level encryption |
-| Testing | **Done** | 483 passed, 3 skipped (symlink-disallowed environment); lint + format; eval gate 19/19; Phase 9 resume-after-approval tested end to end | No multi-replica chaos suite |
+| Testing | **Done** | 495 passed, one Windows junction test skipped locally; lint + format; eval gate 19/19; Phase 9 resume-after-approval tested end to end | No multi-replica chaos suite |
 | CI | **Partial** | Lint, tests, eval gate, live-path stub, demos, API smoke, and a Postgres service job that runs migrations + HTTP lifecycle | Image build/publish and multi-replica chaos are not in CI yet |
 | Documentation | **Done** | README, OPERATIONS, SECURITY, SLO, API, ARCHITECTURE, DEMO | No ADR index yet |
 | Business evidence | **Partial** | 1,000-task simulated pilot with safety/latency metrics; report labels itself simulated | No customer pilot, no ROI measured against a baseline |
