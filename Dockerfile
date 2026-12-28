@@ -18,11 +18,11 @@ RUN python -m pip install --upgrade pip \
     && python -m pip install ".[api,postgres]" -c constraints.txt \
     && useradd --system --uid 10001 --create-home sentinel
 
-# Runtime assets: policy docs, the SQLite fixture, eval scenarios and the
+# Runtime assets: policy docs, a sample note, eval scenarios and the
 # migration chain. `sandbox` is writable by the runtime user because the tools
 # intentionally operate on it.
 COPY knowledge ./knowledge
-COPY sandbox ./sandbox
+COPY sandbox/notes.md ./sandbox/notes.md
 COPY evals ./evals
 COPY mcp_servers ./mcp_servers
 COPY scripts ./scripts

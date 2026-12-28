@@ -222,6 +222,21 @@ jobs:
           fi
           echo "MCP discovery remains fail-closed."
 
+  container:
+    name: Non-root image / migrate, submit, review, restart
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and run against an isolated, unmounted database
+        run: |
+          docker build -t sentinel-local:ci .
+          docker run --rm --network none --entrypoint python sentinel-local:ci scripts/container_check.py
+
   # The service is documented as Postgres-first. This job runs the real migration
   # chain and the HTTP lifecycle against Postgres, so "it works on SQLite" cannot
   # stand in for "the production database path works".

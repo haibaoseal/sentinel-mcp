@@ -14,7 +14,15 @@ __pycache__
 *.db
 *.db-wal
 *.db-shm
-!sandbox/commerce.db
+**/*.db
+**/*.db-*
+**/*.sqlite*
+**/.env*
+**/*.pem
+**/*.key
+**/__pycache__
+sandbox/*
+!sandbox/notes.md
 *.log
 reports
 docs
