@@ -26,6 +26,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 from app.core.config import Settings
+from app.core.paths import BASELINE_FILE
 from app.db.models import AgentTask, Base
 from app.evals.evaluator import (
     ScenarioResult,
@@ -37,7 +38,7 @@ from app.evals.evaluator import (
 )
 from app.runtime import build_runtime
 
-BASELINE_PATH = Path(__file__).resolve().parents[4] / "evals" / "baseline.json"
+BASELINE_PATH = BASELINE_FILE
 
 # Metrics that must not fall. Direction is declared per metric rather than assumed,
 # so a future metric that should *increase* (a detection rate, say) is not gated

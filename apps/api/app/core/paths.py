@@ -1,21 +1,22 @@
-"""Repository-relative paths.
+"""One root for runtime data, independent of the Python installation directory.
 
-One definition, because two independent guesses is how the knowledge base silently
-failed to load: ``config.py`` computed the repository root as ``parents[3]`` (which
-is ``apps/``) while the evaluation module computed ``parents[4]`` for the same
-directory. The first was wrong, the registry came back without a knowledge source,
-and the only symptom was an agent that answered every policy question with "no
-actionable steps".
-
-``parents[4]`` from ``apps/api/app/core/paths.py`` is the repository root:
-``core`` -> ``app`` -> ``api`` -> ``apps`` -> repository.
+Editable checkouts use the repository tree. A wheel uses the starting working
+directory (in the image, /app). Policy and guardrail files ship as package data.
 """
 
 from __future__ import annotations
 
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[4]
+
+def data_root(module: Path, working_directory: Path) -> Path:
+    """Only walk up five levels when the file actually has the source layout."""
+    if module.parts[-5:] == ("apps", "api", "app", "core", "paths.py"):
+        return module.parents[4]
+    return working_directory.resolve()
+
+
+REPO_ROOT = data_root(Path(__file__).resolve(), Path.cwd())
 
 KNOWLEDGE_DIR = REPO_ROOT / "knowledge"
 SANDBOX_DIR = REPO_ROOT / "sandbox"
@@ -41,11 +42,11 @@ def is_accidentally_absolute(path: Path) -> bool:
 
 
 def resolve_config_path(value: str) -> Path:
-    """Resolve a configured path against the repository root.
+    """Resolve a configured path against the runtime data root.
 
     An absolute path is honoured unless it is a bare root (see
     ``is_accidentally_absolute``), in which case it is read as repository-relative.
-    A relative path is always repository-relative, which is what ``./sandbox`` in
+    A relative path is always data-root relative, which is what ``./sandbox`` in
     ``.env.example`` means.
     """
     raw = value.strip()

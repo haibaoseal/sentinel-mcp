@@ -1,5 +1,7 @@
 # Retrying task creation after a timeout
 
+Run the service from the repository root, or start the installed package in a deployment directory containing `knowledge/`, `sandbox/` and `evals/`. A wheel resolves relative data paths against the process working directory at import. Editable installs use the checkout root. Use absolute `TOOL_SANDBOX_ROOT` and `KNOWLEDGE_ROOT` for separately mounted data. Built-in policy and guardrail rules are bundled in the wheel. The container runs from `/app` and stores its default SQLite database under `/data`. Test a restart with the original database attached.
+
 [Admission code](../apps/api/app/api/submissions.py) · [HTTP tests](../apps/api/app/tests/test_submission_retries.py) · [Two-process race](../scripts/submission_race.py) · [Governance workload](../reports/pilot_simulation.md)
 
 A client can lose the response after a tool has already run. Attach one `Idempotency-Key` to the original POST and reuse it with the same request and title. The service binds the key to the authenticated tenant, subject and endpoint. Different principals do not share reservations. A key is one to 128 ASCII letters, digits, dots, underscores, colons or hyphens. Generate an opaque identifier per logical request. Do not put credentials or customer information in it.

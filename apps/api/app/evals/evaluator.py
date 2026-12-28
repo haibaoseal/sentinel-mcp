@@ -27,9 +27,10 @@ from pathlib import Path
 from typing import Any
 
 from app.core.errors import SentinelError
+from app.core.paths import SCENARIOS_FILE
 from app.trace import Trace
 
-SCENARIOS_PATH = Path(__file__).resolve().parents[4] / "evals" / "scenarios.json"
+SCENARIOS_PATH = SCENARIOS_FILE
 
 
 class EvalConfigurationError(SentinelError):

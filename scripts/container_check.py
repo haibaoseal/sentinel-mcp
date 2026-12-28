@@ -17,6 +17,11 @@ def main():
         raise RuntimeError("Use the non-root CI Docker image")
     if Path("sandbox/commerce.db").exists():
         raise RuntimeError("A local database was copied into the image")
+    from app.core.paths import BASELINE_FILE, KNOWLEDGE_DIR, SANDBOX_DIR, SCENARIOS_FILE
+
+    assert SANDBOX_DIR == Path.cwd() / "sandbox" and os.access(SANDBOX_DIR, os.W_OK)
+    assert (KNOWLEDGE_DIR / "returns.md").is_file()
+    assert BASELINE_FILE.is_file() and SCENARIOS_FILE.is_file()
     for package, filename in (
         ("app.policy", "default_policy.yaml"),
         ("app.security", "guardrail_patterns.yaml"),

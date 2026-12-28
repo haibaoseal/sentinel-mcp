@@ -12,7 +12,24 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from app.core.paths import REPO_ROOT, is_accidentally_absolute, resolve_config_path
+from app.core.paths import REPO_ROOT, data_root, is_accidentally_absolute, resolve_config_path
+
+
+def test_wheel_and_source_use_distinct_data_roots(tmp_path):
+    source = tmp_path / "clone/apps/api/app/core/paths.py"
+    installed = tmp_path / "python/lib/site-packages/app/core/paths.py"
+    cwd = tmp_path / "runtime"
+    assert data_root(source, cwd) == tmp_path / "clone"
+    assert data_root(installed, cwd) == cwd.resolve()
+
+
+def test_evaluation_and_service_agree_on_the_root():
+    from app.evals.evaluator import SCENARIOS_PATH
+    from app.evals.runner import BASELINE_PATH
+
+    assert SCENARIOS_PATH == REPO_ROOT / "evals/scenarios.json"
+    assert BASELINE_PATH == REPO_ROOT / "evals/baseline.json"
+    assert SCENARIOS_PATH.is_file() and BASELINE_PATH.is_file()
 
 
 def test_a_relative_path_resolves_against_the_repository_root():
